@@ -24,6 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const queryInfoDiv = document.getElementById('query-info');
     const queryDetailsP = document.getElementById('query-details');
     const drawDatesP = document.getElementById('draw-dates');
+    const recommendationsDiv = document.getElementById('recommendations');
+    const mostFrequentNumbersP = document.getElementById('most-frequent-numbers');
+    const leastFrequentNumbersP = document.getElementById('least-frequent-numbers');
 
     // 監聽查詢類型單選按鈕的變化
     queryTypeRadios.forEach(radio => {
@@ -58,6 +61,9 @@ document.addEventListener('DOMContentLoaded', () => {
         queryInfoDiv.style.display = 'none';
         queryDetailsP.textContent = '';
         drawDatesP.textContent = '';
+        recommendationsDiv.style.display = 'none';
+        mostFrequentNumbersP.textContent = '';
+        leastFrequentNumbersP.textContent = '';
 
 
         const lotteryType = lotteryTypeSelect.value;
@@ -146,6 +152,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     renderTable(bottomNumbersTableBody, data.sorted_counts, 'asc', 10);
                 }
 
+                if (data.recommended_numbers) {
+                    renderRecommendations(data.recommended_numbers, lotteryType);
+                }
+
             } else {
                 messageParagraph.textContent = `錯誤: ${data.error || '未知錯誤'}`;
             }
@@ -170,6 +180,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const countCell = row.insertCell();
             numberCell.textContent = item.number;
             countCell.textContent = item.count;
+        }
+    }
+
+    function renderRecommendations(recommendations, lotteryType) {
+        recommendationsDiv.style.display = 'block';
+
+        const mostFrequent = recommendations.most_frequent_set;
+        const leastFrequent = recommendations.least_frequent_set;
+
+        if (lotteryType === 'super_lotto') {
+            mostFrequentNumbersP.textContent = `第一區: ${mostFrequent.first_area.join(', ')} | 第二區: ${mostFrequent.second_area}`;
+            leastFrequentNumbersP.textContent = `第一區: ${leastFrequent.first_area.join(', ')} | 第二區: ${leastFrequent.second_area}`;
+        } else {
+            mostFrequentNumbersP.textContent = mostFrequent.join(', ');
+            leastFrequentNumbersP.textContent = leastFrequent.join(', ');
         }
     }
 });

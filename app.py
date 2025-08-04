@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from TaiwanLottery import TaiwanLotteryCrawler
 import datetime
@@ -19,6 +19,14 @@ requests.Session.request = new_request
 
 app = Flask(__name__)
 CORS(app) # 允許跨域請求
+
+@app.route('/')
+def serve_index():
+    return send_from_directory('.', 'index.html')
+
+@app.route('/<path:path>')
+def serve_static(path):
+    return send_from_directory('.', path)
 
 lottery_crawler = TaiwanLotteryCrawler()
 
@@ -171,7 +179,6 @@ def get_lottery_data():
         number_counts_first_area = {}
         number_counts_second_area = {}
         for record in filtered_data:
-            print(f"Processing record for Super Lotto counting: {record}")
             first_area_numbers = record.get('第一區', [])
             second_area_number = record.get('第二區')
 
@@ -187,46 +194,67 @@ def get_lottery_data():
         sorted_counts_first_area = sorted([{'number': k, 'count': v} for k, v in number_counts_first_area.items()], key=lambda x: int(x['number']))
         sorted_counts_second_area = sorted([{'number': k, 'count': v} for k, v in number_counts_second_area.items()], key=lambda x: int(x['number']))
 
-        print(f"Final sorted counts for First Area: {sorted_counts_first_area}")
-        print(f"Final sorted counts for Second Area: {sorted_counts_second_area}")
+        # 依出現次數排序以供推薦
+        by_count_first_area = sorted(number_counts_first_area.items(), key=lambda item: item[1], reverse=True)
+        by_count_second_area = sorted(number_counts_second_area.items(), key=lambda item: item[1], reverse=True)
+
+        recommended_numbers = {
+            "most_frequent_set": {
+                "first_area": [item[0] for item in by_count_first_area[:6]],
+                "second_area": by_count_second_area[0][0] if by_count_second_area else None
+            },
+            "least_frequent_set": {
+                "first_area": [item[0] for item in by_count_first_area[-6:]],
+                "second_area": by_count_second_area[-1][0] if by_count_second_area else None
+            }
+        }
 
         return jsonify({
             'first_area': sorted_counts_first_area,
             'second_area': sorted_counts_second_area,
             'total_draws_count': len(filtered_data),
             'first_draw_date': first_draw_date,
-            'last_draw_date': last_draw_date
+            'last_draw_date': last_draw_date,
+            'recommended_numbers': recommended_numbers
         })
 
     else:
         number_counts = {}
         for record in filtered_data:
-            print(f"Processing record for number counting: {record}") # 新增日誌
-            # 根據彩券類型，提取中獎號碼
             if lottery_type == 'lotto649':
-                # 大樂透：主號碼 (獎號) + 特別號 (特別號)
                 numbers = record.get('獎號', []) + [record.get('特別號')]
             elif lottery_type == 'daily_cash':
-                # 今彩539：中獎號碼 (獎號)
                 numbers = record.get('獎號', [])
             else:
-                continue # 跳過不支持的彩券類型
+                continue
 
             for num in numbers:
-                if num is not None: # 排除None值
-                    num_str = str(num) # 確保是字串以便作為key
+                if num is not None:
+                    num_str = str(num)
                     number_counts[num_str] = number_counts.get(num_str, 0) + 1
 
-        # 將結果轉換為列表，並按號碼排序
         sorted_counts = sorted([{'number': k, 'count': v} for k, v in number_counts.items()], key=lambda x: int(x['number']))
+        
+        # 依出現次數排序以供推薦
+        by_count = sorted(number_counts.items(), key=lambda item: item[1], reverse=True)
+        
+        num_to_recommend = 0
+        if lottery_type == 'lotto649':
+            num_to_recommend = 6
+        elif lottery_type == 'daily_cash':
+            num_to_recommend = 5
 
-        print(f"Final sorted counts to be returned: {sorted_counts}") # 新增日誌
+        recommended_numbers = {
+            "most_frequent_set": [item[0] for item in by_count[:num_to_recommend]],
+            "least_frequent_set": [item[0] for item in by_count[-num_to_recommend:]]
+        }
 
         return jsonify({
             'sorted_counts': sorted_counts,
             'total_draws_count': len(filtered_data),
             'first_draw_date': first_draw_date,
-            'last_draw_date': last_draw_date
+            'last_draw_date': last_draw_date,
+            'recommended_numbers': recommended_numbers
         })
 
 if __name__ == '__main__':
