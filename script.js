@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const recommendationsDiv = document.getElementById('recommendations');
     const mostFrequentNumbersP = document.getElementById('most-frequent-numbers');
     const leastFrequentNumbersP = document.getElementById('least-frequent-numbers');
+    const loader = document.getElementById('loader');
 
     // 監聽查詢類型單選按鈕的變化
     queryTypeRadios.forEach(radio => {
@@ -115,6 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         messageParagraph.textContent = '正在獲取資料...';
+        loader.style.display = 'flex';
 
         try {
             const response = await fetch(url);
@@ -162,6 +164,8 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             console.error('Error fetching data:', error);
             messageParagraph.textContent = '獲取資料失敗，請檢查後端服務是否運行。';
+        } finally {
+            loader.style.display = 'none';
         }
     }
 
