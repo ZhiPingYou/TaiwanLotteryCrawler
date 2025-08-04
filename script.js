@@ -189,10 +189,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const mostFrequent = recommendations.most_frequent_set;
         const leastFrequent = recommendations.least_frequent_set;
 
+        // Helper function to sort numbers numerically
+        const sortNumbers = (arr) => arr.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+
         if (lotteryType === 'super_lotto') {
+            sortNumbers(mostFrequent.first_area);
+            sortNumbers(leastFrequent.first_area);
             mostFrequentNumbersP.textContent = `第一區: ${mostFrequent.first_area.join(', ')} | 第二區: ${mostFrequent.second_area}`;
             leastFrequentNumbersP.textContent = `第一區: ${leastFrequent.first_area.join(', ')} | 第二區: ${leastFrequent.second_area}`;
         } else {
+            sortNumbers(mostFrequent);
+            sortNumbers(leastFrequent);
             mostFrequentNumbersP.textContent = mostFrequent.join(', ');
             leastFrequentNumbersP.textContent = leastFrequent.join(', ');
         }
